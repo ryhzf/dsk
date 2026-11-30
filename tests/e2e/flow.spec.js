@@ -58,22 +58,52 @@ test('initial screen shows the archive, zero balance, and the export price up fr
   await expect(page.locator('.export-line')).toContainText('3 积分');
   await expect(page.locator('#export-button')).toContainText('3 积分');
   await expect(page.locator('#export-balance')).toHaveText('0');
+  await expect(page.locator('#transaction-count')).toHaveText('0 笔');
+  await expect(page.locator('#history')).not.toHaveAttribute('open', '');
+  await page.locator('#history summary').click();
   await expect(page.locator('#history-empty')).toBeVisible();
   await expect(page.locator('#topup-dialog')).toBeHidden();
 
   // Each synthetic subreddit has at least four visible posts.
-  for (const slug of ['mossy_circuits', 'paper_tides', 'quiet_orbit']) {
+  for (const slug of ['muse', 'grokbot', 'dot']) {
     const count = await page.locator(ROW).filter({ hasText: `r/${slug}` }).count();
     expect(count, `r/${slug} row count`).toBeGreaterThanOrEqual(4);
   }
 
   // Required post fields are rendered.
-  const featured = page.locator(ROW).filter({ hasText: '潮汐图书馆的第七层' });
+  const featured = page.locator(ROW).filter({ hasText: 'Grok Bot 接进群聊的第一周' });
   await expect(featured.locator('.cell-score')).toHaveText('689');
   await expect(featured.locator('td[data-label="赞成比例"]')).toHaveText('97%');
   await expect(featured.locator('td[data-label="评论数"]')).toHaveText('92');
   await expect(featured.locator('.cell-time')).toContainText('2026');
   await expect(featured.locator('.cell-time')).toContainText('UTC');
+});
+
+test('credits sit in the header top-right and the main tools fit the first screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+
+  const wallet = await page.locator('.wallet').boundingBox();
+  const header = await page.locator('.site-header').boundingBox();
+  const catalog = await page.locator('.catalog').boundingBox();
+  expect(wallet).not.toBeNull();
+  expect(header).not.toBeNull();
+  expect(catalog).not.toBeNull();
+
+  // The wallet is a compact card inside the header's top-right corner, not a
+  // large sidebar occupying the main content column.
+  expect(wallet.x).toBeGreaterThan(header.x + header.width / 2);
+  expect(wallet.y).toBeGreaterThanOrEqual(header.y);
+  expect(wallet.y + wallet.height).toBeLessThanOrEqual(header.y + header.height + 1);
+  expect(wallet.width).toBeLessThan(catalog.width);
+  expect(wallet.height).toBeLessThan(header.height);
+
+  // Main browsing, filtering and export controls are in the first viewport.
+  await expect(page.locator('#filters')).toBeInViewport();
+  await expect(page.locator('#export-button')).toBeInViewport();
+  await expect(page.locator(ROW).first()).toBeInViewport();
 });
 
 test('cancelling a top-up leaves the balance and history unchanged, even after refresh', async ({
@@ -90,14 +120,15 @@ test('cancelling a top-up leaves the balance and history unchanged, even after r
 
   await expect(page.locator(BALANCE)).toHaveText('0');
   await expect(page.locator(WALLET_STATUS)).toContainText('已取消充值 10 积分');
-  await expect(page.locator('#history-empty')).toBeVisible();
+  await expect(page.locator('#transaction-count')).toHaveText('0 笔');
   await expect(page.locator('#transaction-list')).toBeHidden();
   // Cancelling creates no persisted wallet state at all.
   expect(await storedWallet(page)).toBeNull();
 
   await page.reload();
   await expect(page.locator(BALANCE)).toHaveText('0');
-  await expect(page.locator('#history-empty')).toBeVisible();
+  await expect(page.locator('#transaction-count')).toHaveText('0 笔');
+  await expect(page.locator('#history-empty')).toBeHidden();
 });
 
 test('a confirmed top-up credits exactly once and survives refresh', async ({ page }) => {
@@ -131,7 +162,7 @@ test('filtering changes the visible rows, and export downloads exactly those row
   await page.goto('/');
   await confirmTopUp(page, 10);
 
-  await page.locator('#search').fill('mossy');
+  await page.locator('#search').fill('muse');
   await fillDate(page, '#from-date', '2026-09-01');
   await fillDate(page, '#to-date', '2026-10-31');
   await page.locator('#sort').selectOption('score-desc');
@@ -139,9 +170,9 @@ test('filtering changes the visible rows, and export downloads exactly those row
   await expect(page.locator(ROW)).toHaveCount(3);
   await expect(page.locator('#match-count')).toHaveText('3');
   await expect(page.locator('.post-title')).toHaveText([
-    '教程：把旧路由器改成温湿度记录仪（含逗号与引号测试："A/B, C"）',
-    '"低功耗"电台，真的能撑过一周吗？',
-    'Field notes: moss, copper, and a rainy weekend',
+    '教程：把 Muse 接进本地笔记库（含逗号与引号测试："A/B, C"）',
+    '"别替我发出去"：Muse 自动回复的一次踩坑',
+    'Field notes: a week with Muse as my writing partner',
   ]);
   await expect(page.locator('#export-balance')).toHaveText('10');
 
@@ -156,11 +187,11 @@ test('filtering changes the visible rows, and export downloads exactly those row
   );
   const lines = csv.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
   expect(lines).toHaveLength(4);
-  expect(csv).toContain('r/mossy_circuits');
-  expect(csv).toContain('教程：把旧路由器');
+  expect(csv).toContain('r/muse');
+  expect(csv).toContain('教程：把 Muse 接进本地笔记库');
   expect(csv).toContain('""A/B, C""');
-  expect(csv).not.toContain('quiet_orbit');
-  expect(csv).not.toContain('paper_tides');
+  expect(csv).not.toContain('r/grokbot');
+  expect(csv).not.toContain('r/dot');
 
   await expect(page.locator(EXPORT_STATUS)).toContainText('导出成功');
   await expect(page.locator(EXPORT_STATUS)).toContainText('3 行');
@@ -267,11 +298,13 @@ test.describe('390px mobile viewport', () => {
     expect(walletBox.y).toBeLessThan(catalogBox.y);
 
     await confirmTopUp(page, 10);
-    await page.locator('#search').fill('paper');
+    await page.locator('#search').fill('grokbot');
     await fillDate(page, '#from-date', '2026-09-01');
     await fillDate(page, '#to-date', '2026-09-30');
     await expect(page.locator(ROW)).toHaveCount(1);
-    await expect(page.locator('.post-title')).toHaveText(['写作练习："一艘不靠岸的船"']);
+    await expect(page.locator('.post-title')).toHaveText([
+      '对比实验："同一个问题，问 Grok Bot 和问同事"',
+    ]);
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator(EXPORT_BUTTON).click();
@@ -318,7 +351,7 @@ test('keyboard alone can cancel, confirm a top-up, filter, and export', async ({
 
   const search = page.locator('#search');
   await search.focus();
-  await page.keyboard.type('quiet');
+  await page.keyboard.type('dot');
   await expect(page.locator(ROW)).toHaveCount(5);
 
   const exportButton = page.locator(EXPORT_BUTTON);
@@ -328,4 +361,81 @@ test('keyboard alone can cancel, confirm a top-up, filter, and export', async ({
   await downloadPromise;
   await expect(page.locator(BALANCE)).toHaveText('7');
   await expect(page.locator(EXPORT_STATUS)).toContainText('导出成功');
+});
+
+test('the language switch translates the UI, persists, and keeps wallet flows working', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  // Chinese is the default.
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  await expect(page.locator('#wallet-heading')).toHaveText('积分钱包');
+  await expect(page.locator('[data-language="zh"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.locator('[data-language="en"]').click();
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page).toHaveTitle('Voice capture self-serve demo');
+  await expect(page.locator('[data-language="en"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('[data-language="zh"]')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(page.locator('#wallet-heading')).toHaveText('Credit wallet');
+  await expect(page.locator('#export-button')).toHaveText('Export CSV (3 credits)');
+  await expect(page.locator('#sort option').first()).toHaveText('Posted: newest first');
+  await expect(page.locator('th[data-i18n="table.title"]')).toHaveText('Title');
+  await expect(page.locator('#search')).toHaveAttribute(
+    'placeholder',
+    'e.g. muse or grokbot',
+  );
+  await expect(
+    page.locator('meta[name="description"]'),
+  ).toHaveAttribute('content', /local demo/i);
+  await expect(page.locator('#transaction-count')).toHaveText('0 entries');
+
+  // Wallet and export flows keep working in English.
+  await page
+    .locator('.wallet')
+    .getByRole('button', { name: 'Top up 10 credits', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Top up 10 credits?');
+  await dialog
+    .getByRole('button', { name: 'Top up 10 credits', exact: true })
+    .click();
+  await expect(page.locator('#wallet-status')).toContainText('Top-up complete');
+  await expect(page.locator('#transaction-count')).toHaveText('1 entry');
+
+  await page.locator('#search').fill('grokbot');
+  await fillDate(page, '#from-date', '2026-09-01');
+  await fillDate(page, '#to-date', '2026-09-30');
+  await expect(page.locator(ROW)).toHaveCount(1);
+  await expect(page.locator('.export-line')).toContainText('1 match');
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator(EXPORT_BUTTON).click();
+  await downloadPromise;
+  await expect(page.locator(EXPORT_STATUS)).toContainText('Export complete');
+  await expect(page.locator(BALANCE)).toHaveText('7');
+  await expect(page.locator('#transaction-count')).toHaveText('2 entries');
+
+  // The preference survives a refresh.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#wallet-heading')).toHaveText('Credit wallet');
+  await expect(page.locator(BALANCE)).toHaveText('7');
+
+  // Switching back restores Chinese copy.
+  await page.locator('[data-language="zh"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  await expect(page.locator('#wallet-heading')).toHaveText('积分钱包');
+  await expect(page.locator('#export-button')).toHaveText('导出 CSV（3 积分）');
 });

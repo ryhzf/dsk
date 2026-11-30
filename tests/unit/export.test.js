@@ -49,7 +49,7 @@ test('successful export charges exactly three credits and returns filtered CSV',
   wallet.topUp(10, 'topup');
 
   const selected = filterPosts(POSTS, {
-    query: 'mossy',
+    query: 'muse',
     from: '2026-09-01',
     to: '2026-10-31',
     sort: 'score-desc',
@@ -72,9 +72,9 @@ test('successful export charges exactly three credits and returns filtered CSV',
 
   const lines = result.csv.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
   assert.equal(lines.length, 4);
-  assert.ok(!result.csv.includes('quiet_orbit'));
-  assert.ok(result.csv.includes('r/mossy_circuits'));
-  assert.ok(result.csv.includes('教程：把旧路由器'));
+  assert.ok(!result.csv.includes('grokbot'));
+  assert.ok(result.csv.includes('r/muse'));
+  assert.ok(result.csv.includes('教程：把 Muse 接进本地笔记库'));
 });
 
 test('export pricing stays exact across repeated exports', () => {
