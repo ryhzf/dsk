@@ -11,6 +11,13 @@ import { createWallet, EXPORT_PRICE } from './wallet.js';
 import { createBrowserStorage } from './storage.js';
 import { exportSelection } from './export.js';
 import {
+  DEFAULT_LANGUAGE,
+  LANGUAGE_STORAGE_KEY,
+  applyDocumentTranslations,
+  normalizeLanguage,
+  translate,
+} from './i18n.js';
+import {
   formatRatio,
   formatScore,
   formatUtcTimestamp,
@@ -20,7 +27,9 @@ const { storage, persistent } = createBrowserStorage();
 const wallet = createWallet({ storage });
 
 const elements = {
+  languageButtons: [...document.querySelectorAll('[data-language]')],
   balanceValue: document.querySelector('#balance-value'),
+  walletUnit: document.querySelector('#wallet-unit'),
   lowBalance: document.querySelector('#low-balance'),
   walletStatus: document.querySelector('#wallet-status'),
   storageBadge: document.querySelector('#storage-badge'),
@@ -39,7 +48,9 @@ const elements = {
   sort: document.querySelector('#sort'),
   clearFilters: document.querySelector('#clear-filters'),
   matchCount: document.querySelector('#match-count'),
+  matchLabel: document.querySelector('#match-label'),
   exportBalance: document.querySelector('#export-balance'),
+  exportBalanceUnit: document.querySelector('#export-balance-unit'),
   exportButton: document.querySelector('#export-button'),
   exportStatus: document.querySelector('#export-status'),
   postsBody: document.querySelector('#posts-body'),
@@ -51,6 +62,27 @@ const elements = {
 let filters = { ...DEFAULT_FILTERS };
 let pendingTopUpAmount = null;
 let exportLocked = false;
+let language = readStoredLanguage();
+
+function t(key, params) {
+  return translate(language, key, params);
+}
+
+function readStoredLanguage() {
+  try {
+    return normalizeLanguage(storage.getItem(LANGUAGE_STORAGE_KEY));
+  } catch {
+    return DEFAULT_LANGUAGE;
+  }
+}
+
+function persistLanguage() {
+  try {
+    storage.setItem(LANGUAGE_STORAGE_KEY, language);
+  } catch {
+    // The choice only affects display; a storage failure must not break the page.
+  }
+}
 
 function createId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -96,7 +128,21 @@ function currentSubredditSlug() {
 
 function updateExportMeta(rowCount) {
   elements.matchCount.textContent = String(rowCount);
+  elements.matchLabel.textContent = t(
+    rowCount === 1 ? 'export.matchesOne' : 'export.matches',
+  );
   elements.exportBalance.textContent = String(wallet.getState().balance);
+}
+
+function transactionDescription(transaction) {
+  if (language !== 'en') return transaction.description;
+  if (transaction.type === 'topup') {
+    return t('transaction.topupDesc', { amount: transaction.amount });
+  }
+  const rows = /(\d+)\s*行/.exec(transaction.description)?.[1];
+  return rows
+    ? t('transaction.exportDesc', { rows })
+    : t('transaction.exportFallback');
 }
 
 function makeTransactionItem(transaction) {
@@ -105,7 +151,8 @@ function makeTransactionItem(transaction) {
 
   const main = document.createElement('span');
   main.className = 'transaction-main';
-  main.textContent = transaction.type === 'topup' ? '模拟充值' : '导出扣费';
+  main.textContent =
+    transaction.type === 'topup' ? t('transaction.topup') : t('transaction.export');
 
   const amount = document.createElement('span');
   amount.className = 'transaction-amount';
@@ -113,11 +160,13 @@ function makeTransactionItem(transaction) {
 
   const meta = document.createElement('span');
   meta.className = 'transaction-meta';
-  meta.textContent = formatUtcTimestamp(transaction.at);
+  meta.textContent = formatUtcTimestamp(transaction.at, language);
 
   const balance = document.createElement('span');
   balance.className = 'transaction-balance';
-  balance.textContent = `余额 ${transaction.balanceAfter} 积分 · ${transaction.description}`;
+  balance.textContent = `${t('transaction.balance', {
+    balance: transaction.balanceAfter,
+  })} · ${transactionDescription(transaction)}`;
 
   item.append(main, amount, meta, balance);
   return item;
@@ -126,21 +175,28 @@ function makeTransactionItem(transaction) {
 function renderWallet() {
   const { balance, transactions } = wallet.getState();
   elements.balanceValue.textContent = String(balance);
+  elements.walletUnit.textContent = t(balance === 1 ? 'wallet.unitOne' : 'wallet.unit');
   elements.exportBalance.textContent = String(balance);
+  elements.exportBalanceUnit.textContent = t(
+    balance === 1 ? 'export.creditsOne' : 'export.credits',
+  );
   elements.lowBalance.hidden = balance >= EXPORT_PRICE;
 
   if (!persistent) {
-    elements.storageBadge.textContent = '仅本次会话';
-    elements.storageBadge.title = '浏览器禁用了 localStorage，刷新后不会保留。';
+    elements.storageBadge.textContent = t('wallet.session');
+    elements.storageBadge.title = t('wallet.sessionTitle');
   } else if (wallet.getPersistenceError()) {
-    elements.storageBadge.textContent = '保存失败';
-    elements.storageBadge.title = '无法写入 localStorage，刷新后可能不会保留。';
+    elements.storageBadge.textContent = t('wallet.saveError');
+    elements.storageBadge.title = t('wallet.errorTitle');
   } else {
-    elements.storageBadge.textContent = '本地保存';
-    elements.storageBadge.title = '余额与交易记录保存在此浏览器的 localStorage 中。';
+    elements.storageBadge.textContent = t('wallet.saved');
+    elements.storageBadge.title = t('wallet.savedTitle');
   }
 
-  elements.transactionCount.textContent = `${transactions.length} 笔`;
+  elements.transactionCount.textContent = t(
+    transactions.length === 1 ? 'wallet.historyCountOne' : 'wallet.historyCount',
+    { count: transactions.length },
+  );
   elements.transactionList.replaceChildren(
     ...transactions.slice().reverse().map(makeTransactionItem),
   );
@@ -155,7 +211,7 @@ function buildRow(post) {
 
   const subredditCell = document.createElement('td');
   subredditCell.className = 'cell-subreddit';
-  subredditCell.dataset.label = 'Subreddit';
+  subredditCell.dataset.label = t('table.subreddit');
   const slug = document.createElement('span');
   slug.className = 'subreddit-slug';
   slug.textContent = `r/${post.subreddit}`;
@@ -166,7 +222,7 @@ function buildRow(post) {
 
   const titleCell = document.createElement('td');
   titleCell.className = 'cell-title';
-  titleCell.dataset.label = '标题';
+  titleCell.dataset.label = t('table.title');
   const title = document.createElement('span');
   title.className = 'post-title';
   title.textContent = post.title;
@@ -174,26 +230,26 @@ function buildRow(post) {
 
   const timeCell = document.createElement('td');
   timeCell.className = 'cell-time';
-  timeCell.dataset.label = '发布时间';
+  timeCell.dataset.label = t('table.posted');
   const time = document.createElement('time');
   time.dateTime = post.createdAt;
-  time.textContent = formatUtcTimestamp(post.createdAt);
+  time.textContent = formatUtcTimestamp(post.createdAt, language);
   timeCell.append(time);
 
   const scoreCell = document.createElement('td');
   scoreCell.className = 'cell-number cell-score align-right';
-  scoreCell.dataset.label = '净赞分';
+  scoreCell.dataset.label = t('table.score');
   scoreCell.textContent = formatScore(post.score);
 
   const ratioCell = document.createElement('td');
   ratioCell.className = 'cell-number align-right';
-  ratioCell.dataset.label = '赞成比例';
+  ratioCell.dataset.label = t('table.ratio');
   ratioCell.textContent = formatRatio(post.upvoteRatio);
   ratioCell.title = `upvote_ratio ${post.upvoteRatio}`;
 
   const commentCell = document.createElement('td');
   commentCell.className = 'cell-number align-right';
-  commentCell.dataset.label = '评论数';
+  commentCell.dataset.label = t('table.comments');
   commentCell.textContent = formatScore(post.commentCount);
 
   row.append(subredditCell, titleCell, timeCell, scoreCell, ratioCell, commentCell);
@@ -204,6 +260,9 @@ function renderCatalog() {
   const rows = visiblePosts();
   elements.postsBody.replaceChildren(...rows.map(buildRow));
   elements.matchCount.textContent = String(rows.length);
+  elements.matchLabel.textContent = t(
+    rows.length === 1 ? 'export.matchesOne' : 'export.matches',
+  );
   elements.tableWrap.hidden = rows.length === 0;
   elements.emptyState.hidden = rows.length > 0;
   elements.exportBalance.textContent = String(wallet.getState().balance);
@@ -215,7 +274,7 @@ function renderChips() {
   const chips = [
     {
       slug: '',
-      label: '全部',
+      label: t('chips.all'),
       count: POSTS.length,
     },
     ...counts.map((subreddit) => ({
@@ -270,13 +329,26 @@ function resetFilters() {
   elements.search.focus();
 }
 
+function renderTopUpDialog() {
+  if (pendingTopUpAmount === null) return;
+  elements.topupTitle.textContent = t('dialog.title', { amount: pendingTopUpAmount });
+  elements.topupDesc.textContent = t('dialog.desc', { amount: pendingTopUpAmount });
+  elements.topupConfirm.textContent = t('dialog.confirm', {
+    amount: pendingTopUpAmount,
+  });
+}
+
+function updateTopUpButtons() {
+  for (const button of elements.topupButtons) {
+    button.textContent = t('wallet.topup', { amount: button.dataset.topup });
+  }
+}
+
 for (const button of elements.topupButtons) {
   button.addEventListener('click', () => {
     const amount = Number(button.dataset.topup);
     pendingTopUpAmount = amount;
-    elements.topupTitle.textContent = `确认充值 ${amount} 积分？`;
-    elements.topupDesc.textContent = `确认后，${amount} 积分会立即入账且只入账一次。余额与交易记录会保存在当前浏览器中。`;
-    elements.topupConfirm.textContent = `确认充值 ${amount} 积分`;
+    renderTopUpDialog();
     elements.topupDialog.returnValue = '';
     clearStatus(elements.exportStatus);
     elements.topupDialog.showModal();
@@ -291,17 +363,21 @@ elements.topupDialog.addEventListener('close', () => {
   if (elements.topupDialog.returnValue === 'confirm') {
     const result = wallet.topUp(amount, createId());
     if (result.duplicate) {
-      setStatus(elements.walletStatus, 'info', '这次充值已经入账，未重复扣加。');
+      setStatus(elements.walletStatus, 'info', t('status.topupDuplicate'));
     } else {
       setStatus(
         elements.walletStatus,
         'success',
-        `充值成功：+${amount} 积分，当前余额 ${result.balance} 积分。`,
+        t('status.topupSuccess', { amount, balance: result.balance }),
       );
     }
     renderWallet();
   } else {
-    setStatus(elements.walletStatus, 'info', `已取消充值 ${amount} 积分，余额未变化。`);
+    setStatus(
+      elements.walletStatus,
+      'info',
+      t('status.topupCancel', { amount }),
+    );
     renderWallet();
   }
 });
@@ -355,19 +431,18 @@ elements.exportButton.addEventListener('click', () => {
 
   if (!result.ok) {
     if (result.reason === 'empty') {
-      setStatus(
-        elements.exportStatus,
-        'warning',
-        '没有可导出的匹配行，未扣除积分。调整筛选后再试。',
-      );
+      setStatus(elements.exportStatus, 'warning', t('status.exportEmpty'));
     } else if (result.reason === 'insufficient_balance') {
       setStatus(
         elements.exportStatus,
         'warning',
-        `余额不足：导出需要 ${EXPORT_PRICE} 积分，当前余额 ${result.balance} 积分。请先在钱包充值。`,
+        t('status.exportInsufficient', {
+          price: EXPORT_PRICE,
+          balance: result.balance,
+        }),
       );
     } else {
-      setStatus(elements.exportStatus, 'warning', '导出未完成，未扣除积分，请重试。');
+      setStatus(elements.exportStatus, 'warning', t('status.exportError'));
     }
     return;
   }
@@ -376,7 +451,11 @@ elements.exportButton.addEventListener('click', () => {
   setStatus(
     elements.exportStatus,
     'success',
-    `导出成功：已下载 ${result.rowCount} 行 CSV，扣除 ${EXPORT_PRICE} 积分，余额 ${result.balance} 积分。`,
+    t('status.exportSuccess', {
+      rows: result.rowCount,
+      price: EXPORT_PRICE,
+      balance: result.balance,
+    }),
   );
   renderWallet();
   updateExportMeta(result.rowCount);
@@ -396,16 +475,55 @@ document.querySelector('#filters').addEventListener('submit', (event) => {
   applyFilterChange();
 });
 
-// Keep the sort select options in sync with the data module's list.
-elements.sort.replaceChildren(
-  ...SORT_OPTIONS.map((option) => {
-    const element = document.createElement('option');
-    element.value = option.value;
-    element.textContent = option.label;
-    return element;
-  }),
-);
+// Keep the sort select options in sync with the data module's values and the
+// active interface language.
+function renderSortOptions() {
+  const selected = elements.sort.value || filters.sort;
+  elements.sort.replaceChildren(
+    ...SORT_OPTIONS.map((option) => {
+      const element = document.createElement('option');
+      element.value = option.value;
+      element.textContent = t(`sort.${option.value}`);
+      return element;
+    }),
+  );
+  elements.sort.value = selected;
+}
 
+function syncLanguageButtons() {
+  for (const button of elements.languageButtons) {
+    button.setAttribute(
+      'aria-pressed',
+      String(button.dataset.language === language),
+    );
+  }
+}
+
+function applyLanguage(nextLanguage, { persist = true } = {}) {
+  language = normalizeLanguage(nextLanguage);
+  if (persist) persistLanguage();
+
+  applyDocumentTranslations(document, language);
+  syncLanguageButtons();
+  updateTopUpButtons();
+  renderTopUpDialog();
+  renderSortOptions();
+  render();
+
+  // Status messages are one-shot; clear them instead of leaving an old-language
+  // message behind after the switch.
+  clearStatus(elements.walletStatus);
+  clearStatus(elements.exportStatus);
+}
+
+for (const button of elements.languageButtons) {
+  button.addEventListener('click', () => {
+    if (button.dataset.language === language) return;
+    applyLanguage(button.dataset.language);
+  });
+}
+
+renderSortOptions();
 syncFiltersFromControls();
 elements.sort.value = filters.sort;
-render();
+applyLanguage(language, { persist: false });

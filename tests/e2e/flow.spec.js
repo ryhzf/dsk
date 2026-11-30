@@ -362,3 +362,80 @@ test('keyboard alone can cancel, confirm a top-up, filter, and export', async ({
   await expect(page.locator(BALANCE)).toHaveText('7');
   await expect(page.locator(EXPORT_STATUS)).toContainText('导出成功');
 });
+
+test('the language switch translates the UI, persists, and keeps wallet flows working', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  // Chinese is the default.
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  await expect(page.locator('#wallet-heading')).toHaveText('积分钱包');
+  await expect(page.locator('[data-language="zh"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.locator('[data-language="en"]').click();
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page).toHaveTitle('Voice capture self-serve demo');
+  await expect(page.locator('[data-language="en"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('[data-language="zh"]')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(page.locator('#wallet-heading')).toHaveText('Credit wallet');
+  await expect(page.locator('#export-button')).toHaveText('Export CSV (3 credits)');
+  await expect(page.locator('#sort option').first()).toHaveText('Posted: newest first');
+  await expect(page.locator('th[data-i18n="table.title"]')).toHaveText('Title');
+  await expect(page.locator('#search')).toHaveAttribute(
+    'placeholder',
+    'e.g. muse or grokbot',
+  );
+  await expect(
+    page.locator('meta[name="description"]'),
+  ).toHaveAttribute('content', /local demo/i);
+  await expect(page.locator('#transaction-count')).toHaveText('0 entries');
+
+  // Wallet and export flows keep working in English.
+  await page
+    .locator('.wallet')
+    .getByRole('button', { name: 'Top up 10 credits', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Top up 10 credits?');
+  await dialog
+    .getByRole('button', { name: 'Top up 10 credits', exact: true })
+    .click();
+  await expect(page.locator('#wallet-status')).toContainText('Top-up complete');
+  await expect(page.locator('#transaction-count')).toHaveText('1 entry');
+
+  await page.locator('#search').fill('grokbot');
+  await fillDate(page, '#from-date', '2026-09-01');
+  await fillDate(page, '#to-date', '2026-09-30');
+  await expect(page.locator(ROW)).toHaveCount(1);
+  await expect(page.locator('.export-line')).toContainText('1 match');
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator(EXPORT_BUTTON).click();
+  await downloadPromise;
+  await expect(page.locator(EXPORT_STATUS)).toContainText('Export complete');
+  await expect(page.locator(BALANCE)).toHaveText('7');
+  await expect(page.locator('#transaction-count')).toHaveText('2 entries');
+
+  // The preference survives a refresh.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#wallet-heading')).toHaveText('Credit wallet');
+  await expect(page.locator(BALANCE)).toHaveText('7');
+
+  // Switching back restores Chinese copy.
+  await page.locator('[data-language="zh"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  await expect(page.locator('#wallet-heading')).toHaveText('积分钱包');
+  await expect(page.locator('#export-button')).toHaveText('导出 CSV（3 积分）');
+});

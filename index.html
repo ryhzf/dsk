@@ -11,9 +11,30 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main">跳到主要内容</a>
+    <a class="skip-link" href="#main" data-i18n="skip">跳到主要内容</a>
 
     <header class="site-header">
+      <div class="header-top">
+        <div class="language-switch" role="group" aria-label="Language / 语言">
+          <button
+            type="button"
+            class="language-option"
+            data-language="zh"
+            aria-pressed="true"
+          >
+            中文
+          </button>
+          <button
+            type="button"
+            class="language-option"
+            data-language="en"
+            aria-pressed="false"
+          >
+            EN
+          </button>
+        </div>
+      </div>
+
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -34,9 +55,9 @@
           </svg>
         </span>
         <div class="brand-copy">
-          <p class="eyebrow">LOCAL DEMO · 合成数据</p>
-          <h1>Voice capture <span>自助服务</span></h1>
-          <p class="tagline">
+          <p class="eyebrow" data-i18n="brand.eyebrow">LOCAL DEMO · 合成数据</p>
+          <h1>Voice capture <span data-i18n="brand.suffix">自助服务</span></h1>
+          <p class="tagline" data-i18n="brand.tagline">
             检索三个虚构 subreddit 的归档帖子，用模拟积分导出当前结果为 CSV。
           </p>
         </div>
@@ -44,20 +65,26 @@
 
       <aside class="wallet card" aria-labelledby="wallet-heading">
         <div class="wallet-heading-row">
-          <h2 id="wallet-heading">积分钱包</h2>
+          <h2 id="wallet-heading" data-i18n="wallet.title">积分钱包</h2>
           <span class="local-badge" id="storage-badge">本地保存</span>
         </div>
 
         <div class="wallet-core">
           <div class="wallet-balance-block">
-            <p class="balance-label">当前余额</p>
+            <p class="balance-label" data-i18n="wallet.balanceLabel">当前余额</p>
             <p class="balance">
-              <span id="balance-value">0</span><span class="balance-unit">积分</span>
+              <span id="balance-value">0</span
+              ><span class="balance-unit" id="wallet-unit" data-i18n="wallet.unit">积分</span>
             </p>
           </div>
 
           <div class="wallet-actions">
-            <div class="topup-actions" role="group" aria-label="模拟充值">
+            <div
+              class="topup-actions"
+              role="group"
+              aria-label="模拟充值"
+              data-i18n-aria-label="wallet.topupGroup"
+            >
               <button
                 class="button topup-button"
                 type="button"
@@ -77,11 +104,11 @@
                 充值 25 积分
               </button>
             </div>
-            <p class="wallet-hint">模拟充值，不产生真实支付。</p>
+            <p class="wallet-hint" data-i18n="wallet.hint">模拟充值，不产生真实支付。</p>
           </div>
         </div>
 
-        <p class="low-balance" id="low-balance" role="status" hidden>
+        <p class="low-balance" id="low-balance" role="status" hidden data-i18n="wallet.lowBalance">
           余额不足 3 积分，导出前请先充值。
         </p>
 
@@ -89,11 +116,15 @@
 
         <details class="history" id="history">
           <summary>
-            <span class="history-title" id="history-heading">交易记录</span>
+            <span class="history-title" id="history-heading" data-i18n="wallet.history"
+              >交易记录</span
+            >
             <span class="history-count" id="transaction-count">0 笔</span>
           </summary>
           <ol class="transaction-list" id="transaction-list"></ol>
-          <p class="muted history-empty" id="history-empty">还没有交易记录。</p>
+          <p class="muted history-empty" id="history-empty" data-i18n="wallet.historyEmpty">
+            还没有交易记录。
+          </p>
         </details>
       </aside>
     </header>
@@ -102,38 +133,52 @@
       <section class="catalog" aria-labelledby="catalog-heading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">ARCHIVE BROWSER</p>
-            <h2 id="catalog-heading">归档浏览器</h2>
+            <p class="eyebrow" data-i18n="catalog.eyebrow">ARCHIVE BROWSER</p>
+            <h2 id="catalog-heading" data-i18n="catalog.title">归档浏览器</h2>
           </div>
           <p class="section-meta">
-            <strong>15</strong> 条合成帖子 · 3 个虚构 subreddit
+            <strong>15</strong><span data-i18n="catalog.metaPosts"> 条合成帖子</span>
+            <span aria-hidden="true">·</span>
+            <span data-i18n="catalog.metaSubs">3 个虚构 subreddit</span>
           </p>
         </div>
 
-        <div class="chips" id="subreddit-chips" aria-label="快速筛选 subreddit"></div>
+        <div
+          class="chips"
+          id="subreddit-chips"
+          aria-label="快速筛选 subreddit"
+          data-i18n-aria-label="chips.label"
+        ></div>
 
-        <form class="filters card" id="filters" role="search" aria-label="筛选归档帖子">
+        <form
+          class="filters card"
+          id="filters"
+          role="search"
+          aria-label="筛选归档帖子"
+          data-i18n-aria-label="filters.label"
+        >
           <div class="field field-search">
-            <label for="search">搜索 subreddit</label>
+            <label for="search" data-i18n="filters.search">搜索 subreddit</label>
             <input
               id="search"
               name="search"
               type="search"
               placeholder="例如 muse 或 grokbot"
+              data-i18n-placeholder="filters.searchPlaceholder"
               autocomplete="off"
               spellcheck="false"
             />
           </div>
           <div class="field">
-            <label for="from-date">开始日期（UTC）</label>
+            <label for="from-date" data-i18n="filters.from">开始日期（UTC）</label>
             <input id="from-date" name="from" type="date" min="2026-01-01" max="2026-12-31" />
           </div>
           <div class="field">
-            <label for="to-date">结束日期（UTC）</label>
+            <label for="to-date" data-i18n="filters.to">结束日期（UTC）</label>
             <input id="to-date" name="to" type="date" min="2026-01-01" max="2026-12-31" />
           </div>
           <div class="field">
-            <label for="sort">排序</label>
+            <label for="sort" data-i18n="filters.sort">排序</label>
             <select id="sort" name="sort">
               <option value="newest">发布时间：最新优先</option>
               <option value="oldest">发布时间：最早优先</option>
@@ -141,21 +186,32 @@
               <option value="score-asc">净赞分：从低到高</option>
             </select>
           </div>
-          <button id="clear-filters" class="button ghost clear-filters" type="button">
+          <button
+            id="clear-filters"
+            class="button ghost clear-filters"
+            type="button"
+            data-i18n="filters.clear"
+          >
             清除筛选
           </button>
         </form>
 
-        <p class="date-hint">日期范围为 UTC，包含首尾两天。</p>
+        <p class="date-hint" data-i18n="filters.dateHint">日期范围为 UTC，包含首尾两天。</p>
 
         <div class="export-bar card">
           <div class="export-copy">
             <p class="export-line">
-              <strong id="match-count">15</strong> 条匹配 · 每次导出
-              <strong>3 积分</strong> · 当前余额
-              <strong id="export-balance">0</strong> 积分
+              <strong id="match-count">15</strong
+              ><span id="match-label" data-i18n="export.matches"> 条匹配</span>
+              <span aria-hidden="true">·</span>
+              <span data-i18n="export.perExport">每次导出</span>
+              <strong>3</strong><span data-i18n="export.credits"> 积分</span>
+              <span aria-hidden="true">·</span>
+              <span data-i18n="export.balance">当前余额</span>
+              <strong id="export-balance">0</strong
+              ><span id="export-balance-unit" data-i18n="export.credits"> 积分</span>
             </p>
-            <p class="export-note">
+            <p class="export-note" data-i18n="export.note">
               只导出当前筛选与排序下的行。空结果或余额不足时不扣积分。
             </p>
           </div>
@@ -164,11 +220,12 @@
             class="button primary export-button"
             type="button"
             aria-describedby="export-price-note"
+            data-i18n="export.button"
           >
             导出 CSV（3 积分）
           </button>
         </div>
-        <p id="export-price-note" class="sr-only">
+        <p id="export-price-note" class="sr-only" data-i18n="export.priceNote">
           每次成功导出扣除 3 积分，价格提前显示在按钮与摘要中。
         </p>
 
@@ -176,17 +233,17 @@
 
         <div class="table-wrap">
           <table id="posts-table" aria-describedby="table-summary">
-            <caption class="sr-only" id="table-summary">
+            <caption class="sr-only" id="table-summary" data-i18n="table.caption">
               按当前筛选与排序显示的归档帖子
             </caption>
             <thead>
               <tr>
-                <th scope="col">Subreddit</th>
-                <th scope="col">标题</th>
-                <th scope="col">发布时间（UTC）</th>
-                <th scope="col" class="align-right">净赞分</th>
-                <th scope="col" class="align-right">赞成比例</th>
-                <th scope="col" class="align-right">评论数</th>
+                <th scope="col" data-i18n="table.subreddit">Subreddit</th>
+                <th scope="col" data-i18n="table.title">标题</th>
+                <th scope="col" data-i18n="table.posted">发布时间（UTC）</th>
+                <th scope="col" class="align-right" data-i18n="table.score">净赞分</th>
+                <th scope="col" class="align-right" data-i18n="table.ratio">赞成比例</th>
+                <th scope="col" class="align-right" data-i18n="table.comments">评论数</th>
               </tr>
             </thead>
             <tbody id="posts-body"></tbody>
@@ -194,26 +251,31 @@
         </div>
 
         <div class="empty-state card" id="empty-state" hidden>
-          <p class="empty-kicker">0 条结果</p>
-          <p class="empty-title">没有匹配的帖子</p>
-          <p class="muted">试试清除日期范围，或搜索另一个 subreddit。</p>
-          <button id="empty-clear" class="button" type="button">清除全部筛选</button>
+          <p class="empty-kicker" data-i18n="empty.kicker">0 条结果</p>
+          <p class="empty-title" data-i18n="empty.title">没有匹配的帖子</p>
+          <p class="muted" data-i18n="empty.hint">试试清除日期范围，或搜索另一个 subreddit。</p>
+          <button id="empty-clear" class="button" type="button" data-i18n="empty.clear">
+            清除全部筛选
+          </button>
         </div>
 
-        <p class="catalog-footnote">
+        <p class="catalog-footnote" data-i18n="catalog.footnote">
           所有帖子、subreddit 名称与文案均为本演示原创的合成内容。
         </p>
       </section>
     </main>
 
     <footer class="site-footer">
-      <p>Voice capture 自助服务 Demo · 本地运行，无后端</p>
-      <p>合成数据 · 模拟积分 · 不构成真实服务</p>
+      <p data-i18n="footer.brand">Voice capture 自助服务 Demo · 本地运行，无后端</p>
+      <p data-i18n="footer.note">合成数据 · 模拟积分 · 不构成真实服务</p>
       <div class="demo-note">
-        <p class="disclaimer">
+        <p class="disclaimer" data-i18n="footer.disclaimer">
           演示项目，与 Reddit 官方无关；不连接真实 Reddit、支付或后端。
         </p>
-        <p class="offline-badge"><span class="dot" aria-hidden="true"></span> 无网络请求 · 状态在本机</p>
+        <p class="offline-badge">
+          <span class="dot" aria-hidden="true"></span
+          ><span data-i18n="footer.offline">无网络请求 · 状态在本机</span>
+        </p>
       </div>
     </footer>
 
@@ -224,13 +286,15 @@
       aria-describedby="topup-desc"
     >
       <form method="dialog" class="dialog-inner">
-        <p class="eyebrow">模拟充值</p>
+        <p class="eyebrow" data-i18n="dialog.eyebrow">模拟充值</p>
         <h2 id="topup-title">确认充值 10 积分？</h2>
         <p id="topup-desc" class="dialog-desc">
           确认后，10 积分会立即入账且只入账一次。余额与交易记录会保存在当前浏览器中。
         </p>
         <div class="dialog-actions">
-          <button class="button ghost" type="submit" value="cancel" autofocus>取消</button>
+          <button class="button ghost" type="submit" value="cancel" autofocus data-i18n="dialog.cancel">
+            取消
+          </button>
           <button id="topup-confirm" class="button primary" type="submit" value="confirm">
             确认充值 10 积分
           </button>
@@ -239,7 +303,7 @@
     </dialog>
 
     <noscript>
-      <p class="noscript-warning">此演示需要启用 JavaScript。</p>
+      <p class="noscript-warning" data-i18n="noscript">此演示需要启用 JavaScript。</p>
     </noscript>
 
     <script type="module" src="./src/app.js"></script>

@@ -21,8 +21,8 @@ npm start
 ```bash
 npm install
 npx playwright install chromium
-npm test             # 单元测试，32 项
-npm run test:e2e     # 浏览器端到端测试，7 项
+npm test             # 单元测试，36 项
+npm run test:e2e     # 浏览器端到端测试，9 项
 ```
 
 E2E 默认在独立的 `4273` 端口启动测试服务器，避免与 `npm start` 的 `4173`
@@ -63,6 +63,7 @@ E2E 默认在独立的 `4273` 端口启动测试服务器，避免与 `npm start
 
 - 桌面：积分钱包收成紧凑模块放在页头右上角，归档浏览器占满主内容宽度，筛选与导出在首屏。
 - 390px 移动宽度下钱包收在主内容上方、表格转为卡片，筛选与导出在首屏，无横向滚动。
+- 右上角可切换中文 / English，界面文案、日期格式与页面标题随之切换，选择保存在 `localStorage`。
 - 空态、低余额、充值成功、导出成功、取消充值都有可见或可朗读的反馈。
 - 原生 `<dialog>` 确认框、语义化表格、可见焦点、`aria-live` 状态区；
   仅用键盘可完成充值、取消、筛选和导出。
@@ -73,6 +74,7 @@ E2E 默认在独立的 `4273` 端口启动测试服务器，避免与 `npm start
 
 ```js
 localStorage.removeItem('reddit-archive-demo.wallet.v1');
+localStorage.removeItem('reddit-archive-demo.language.v1');
 location.reload();
 ```
 
