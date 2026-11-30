@@ -1109,10 +1109,3 @@ tbody tr:hover {
   }
 }
 
-/* Voice capture isolated mobile reproduction. */
-@media (max-width: 420px) {
-  .export-bar .export-button {
-    width: 160vw;
-    margin-left: calc(100% - 34px);
-  }
-}
