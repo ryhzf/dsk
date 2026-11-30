@@ -41,66 +41,64 @@
           </p>
         </div>
       </div>
-      <div class="header-meta">
-        <p class="disclaimer">
-          演示项目，与 Reddit 官方无关；不连接真实 Reddit、支付或后端。
-        </p>
-        <p class="offline-badge"><span class="dot" aria-hidden="true"></span> 无网络请求 · 状态在本机</p>
-      </div>
-    </header>
 
-    <main id="main" class="layout" tabindex="-1">
       <aside class="wallet card" aria-labelledby="wallet-heading">
         <div class="wallet-heading-row">
           <h2 id="wallet-heading">积分钱包</h2>
           <span class="local-badge" id="storage-badge">本地保存</span>
         </div>
 
-        <p class="balance-label">当前余额</p>
-        <p class="balance">
-          <span id="balance-value">0</span><span class="balance-unit">积分</span>
-        </p>
+        <div class="wallet-core">
+          <div class="wallet-balance-block">
+            <p class="balance-label">当前余额</p>
+            <p class="balance">
+              <span id="balance-value">0</span><span class="balance-unit">积分</span>
+            </p>
+          </div>
+
+          <div class="wallet-actions">
+            <div class="topup-actions" role="group" aria-label="模拟充值">
+              <button
+                class="button topup-button"
+                type="button"
+                data-topup="10"
+                aria-haspopup="dialog"
+                aria-controls="topup-dialog"
+              >
+                充值 10 积分
+              </button>
+              <button
+                class="button topup-button"
+                type="button"
+                data-topup="25"
+                aria-haspopup="dialog"
+                aria-controls="topup-dialog"
+              >
+                充值 25 积分
+              </button>
+            </div>
+            <p class="wallet-hint">模拟充值，不产生真实支付。</p>
+          </div>
+        </div>
 
         <p class="low-balance" id="low-balance" role="status" hidden>
           余额不足 3 积分，导出前请先充值。
         </p>
 
-        <div class="topup-actions" role="group" aria-label="模拟充值">
-          <button
-            class="button topup-button"
-            type="button"
-            data-topup="10"
-            aria-haspopup="dialog"
-            aria-controls="topup-dialog"
-          >
-            充值 10 积分
-          </button>
-          <button
-            class="button topup-button"
-            type="button"
-            data-topup="25"
-            aria-haspopup="dialog"
-            aria-controls="topup-dialog"
-          >
-            充值 25 积分
-          </button>
-        </div>
-        <p class="wallet-hint">
-          模拟充值，不产生真实支付。确认后只入账一次；取消不会改变余额。
-        </p>
-
         <p class="status" id="wallet-status" role="status" aria-live="polite" hidden></p>
 
-        <section class="history" aria-labelledby="history-heading">
-          <div class="history-heading-row">
-            <h3 id="history-heading">交易记录</h3>
+        <details class="history" id="history">
+          <summary>
+            <span class="history-title" id="history-heading">交易记录</span>
             <span class="history-count" id="transaction-count">0 笔</span>
-          </div>
+          </summary>
           <ol class="transaction-list" id="transaction-list"></ol>
           <p class="muted history-empty" id="history-empty">还没有交易记录。</p>
-        </section>
+        </details>
       </aside>
+    </header>
 
+    <main id="main" class="layout" tabindex="-1">
       <section class="catalog" aria-labelledby="catalog-heading">
         <div class="section-heading">
           <div>
@@ -211,6 +209,12 @@
     <footer class="site-footer">
       <p>Reddit Archive 自助服务 Demo · 本地运行，无后端</p>
       <p>合成数据 · 模拟积分 · 不构成真实服务</p>
+      <div class="demo-note">
+        <p class="disclaimer">
+          演示项目，与 Reddit 官方无关；不连接真实 Reddit、支付或后端。
+        </p>
+        <p class="offline-badge"><span class="dot" aria-hidden="true"></span> 无网络请求 · 状态在本机</p>
+      </div>
     </footer>
 
     <dialog
