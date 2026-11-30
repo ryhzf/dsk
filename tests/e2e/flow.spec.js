@@ -58,6 +58,9 @@ test('initial screen shows the archive, zero balance, and the export price up fr
   await expect(page.locator('.export-line')).toContainText('3 积分');
   await expect(page.locator('#export-button')).toContainText('3 积分');
   await expect(page.locator('#export-balance')).toHaveText('0');
+  await expect(page.locator('#transaction-count')).toHaveText('0 笔');
+  await expect(page.locator('#history')).not.toHaveAttribute('open', '');
+  await page.locator('#history summary').click();
   await expect(page.locator('#history-empty')).toBeVisible();
   await expect(page.locator('#topup-dialog')).toBeHidden();
 
@@ -76,6 +79,33 @@ test('initial screen shows the archive, zero balance, and the export price up fr
   await expect(featured.locator('.cell-time')).toContainText('UTC');
 });
 
+test('credits sit in the header top-right and the main tools fit the first screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+
+  const wallet = await page.locator('.wallet').boundingBox();
+  const header = await page.locator('.site-header').boundingBox();
+  const catalog = await page.locator('.catalog').boundingBox();
+  expect(wallet).not.toBeNull();
+  expect(header).not.toBeNull();
+  expect(catalog).not.toBeNull();
+
+  // The wallet is a compact card inside the header's top-right corner, not a
+  // large sidebar occupying the main content column.
+  expect(wallet.x).toBeGreaterThan(header.x + header.width / 2);
+  expect(wallet.y).toBeGreaterThanOrEqual(header.y);
+  expect(wallet.y + wallet.height).toBeLessThanOrEqual(header.y + header.height + 1);
+  expect(wallet.width).toBeLessThan(catalog.width);
+  expect(wallet.height).toBeLessThan(header.height);
+
+  // Main browsing, filtering and export controls are in the first viewport.
+  await expect(page.locator('#filters')).toBeInViewport();
+  await expect(page.locator('#export-button')).toBeInViewport();
+  await expect(page.locator(ROW).first()).toBeInViewport();
+});
+
 test('cancelling a top-up leaves the balance and history unchanged, even after refresh', async ({
   page,
 }) => {
@@ -90,14 +120,15 @@ test('cancelling a top-up leaves the balance and history unchanged, even after r
 
   await expect(page.locator(BALANCE)).toHaveText('0');
   await expect(page.locator(WALLET_STATUS)).toContainText('已取消充值 10 积分');
-  await expect(page.locator('#history-empty')).toBeVisible();
+  await expect(page.locator('#transaction-count')).toHaveText('0 笔');
   await expect(page.locator('#transaction-list')).toBeHidden();
   // Cancelling creates no persisted wallet state at all.
   expect(await storedWallet(page)).toBeNull();
 
   await page.reload();
   await expect(page.locator(BALANCE)).toHaveText('0');
-  await expect(page.locator('#history-empty')).toBeVisible();
+  await expect(page.locator('#transaction-count')).toHaveText('0 笔');
+  await expect(page.locator('#history-empty')).toBeHidden();
 });
 
 test('a confirmed top-up credits exactly once and survives refresh', async ({ page }) => {
