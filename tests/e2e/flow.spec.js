@@ -62,13 +62,13 @@ test('initial screen shows the archive, zero balance, and the export price up fr
   await expect(page.locator('#topup-dialog')).toBeHidden();
 
   // Each synthetic subreddit has at least four visible posts.
-  for (const slug of ['mossy_circuits', 'paper_tides', 'quiet_orbit']) {
+  for (const slug of ['muse', 'grokbot', 'dot']) {
     const count = await page.locator(ROW).filter({ hasText: `r/${slug}` }).count();
     expect(count, `r/${slug} row count`).toBeGreaterThanOrEqual(4);
   }
 
   // Required post fields are rendered.
-  const featured = page.locator(ROW).filter({ hasText: '潮汐图书馆的第七层' });
+  const featured = page.locator(ROW).filter({ hasText: 'Grok Bot 接进群聊的第一周' });
   await expect(featured.locator('.cell-score')).toHaveText('689');
   await expect(featured.locator('td[data-label="赞成比例"]')).toHaveText('97%');
   await expect(featured.locator('td[data-label="评论数"]')).toHaveText('92');
@@ -131,7 +131,7 @@ test('filtering changes the visible rows, and export downloads exactly those row
   await page.goto('/');
   await confirmTopUp(page, 10);
 
-  await page.locator('#search').fill('mossy');
+  await page.locator('#search').fill('muse');
   await fillDate(page, '#from-date', '2026-09-01');
   await fillDate(page, '#to-date', '2026-10-31');
   await page.locator('#sort').selectOption('score-desc');
@@ -139,9 +139,9 @@ test('filtering changes the visible rows, and export downloads exactly those row
   await expect(page.locator(ROW)).toHaveCount(3);
   await expect(page.locator('#match-count')).toHaveText('3');
   await expect(page.locator('.post-title')).toHaveText([
-    '教程：把旧路由器改成温湿度记录仪（含逗号与引号测试："A/B, C"）',
-    '"低功耗"电台，真的能撑过一周吗？',
-    'Field notes: moss, copper, and a rainy weekend',
+    '教程：把 Muse 接进本地笔记库（含逗号与引号测试："A/B, C"）',
+    '"别替我发出去"：Muse 自动回复的一次踩坑',
+    'Field notes: a week with Muse as my writing partner',
   ]);
   await expect(page.locator('#export-balance')).toHaveText('10');
 
@@ -156,11 +156,11 @@ test('filtering changes the visible rows, and export downloads exactly those row
   );
   const lines = csv.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
   expect(lines).toHaveLength(4);
-  expect(csv).toContain('r/mossy_circuits');
-  expect(csv).toContain('教程：把旧路由器');
+  expect(csv).toContain('r/muse');
+  expect(csv).toContain('教程：把 Muse 接进本地笔记库');
   expect(csv).toContain('""A/B, C""');
-  expect(csv).not.toContain('quiet_orbit');
-  expect(csv).not.toContain('paper_tides');
+  expect(csv).not.toContain('r/grokbot');
+  expect(csv).not.toContain('r/dot');
 
   await expect(page.locator(EXPORT_STATUS)).toContainText('导出成功');
   await expect(page.locator(EXPORT_STATUS)).toContainText('3 行');
@@ -267,11 +267,13 @@ test.describe('390px mobile viewport', () => {
     expect(walletBox.y).toBeLessThan(catalogBox.y);
 
     await confirmTopUp(page, 10);
-    await page.locator('#search').fill('paper');
+    await page.locator('#search').fill('grokbot');
     await fillDate(page, '#from-date', '2026-09-01');
     await fillDate(page, '#to-date', '2026-09-30');
     await expect(page.locator(ROW)).toHaveCount(1);
-    await expect(page.locator('.post-title')).toHaveText(['写作练习："一艘不靠岸的船"']);
+    await expect(page.locator('.post-title')).toHaveText([
+      '对比实验："同一个问题，问 Grok Bot 和问同事"',
+    ]);
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator(EXPORT_BUTTON).click();
@@ -318,7 +320,7 @@ test('keyboard alone can cancel, confirm a top-up, filter, and export', async ({
 
   const search = page.locator('#search');
   await search.focus();
-  await page.keyboard.type('quiet');
+  await page.keyboard.type('dot');
   await expect(page.locator(ROW)).toHaveCount(5);
 
   const exportButton = page.locator(EXPORT_BUTTON);
