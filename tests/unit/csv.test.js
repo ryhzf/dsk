@@ -6,7 +6,7 @@ import { parseCsv } from './helpers.js';
 
 const samplePost = {
   id: 'test-1',
-  subreddit: 'mossy_circuits',
+  subreddit: 'muse',
   title: '教程：逗号, 引号"和中文',
   createdAt: '2026-10-19T13:45:00.000Z',
   score: 341,
@@ -40,7 +40,7 @@ test('CSV preserves Chinese text and escapes commas and quotes', () => {
   const parsed = parseCsv(csv);
   assert.equal(parsed.length, 2);
   assert.deepEqual(parsed[0], CSV_HEADER);
-  assert.equal(parsed[1][0], 'r/mossy_circuits');
+  assert.equal(parsed[1][0], 'r/muse');
   assert.equal(parsed[1][1], samplePost.title);
   assert.equal(parsed[1][2], samplePost.createdAt);
   assert.equal(parsed[1][3], '341');
