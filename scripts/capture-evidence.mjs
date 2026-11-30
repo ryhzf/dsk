@@ -39,7 +39,7 @@ async function topUp(page, amount) {
 }
 
 async function filterAndExport(page) {
-  await page.locator('#search').fill('mossy');
+  await page.locator('#search').fill('muse');
   await page.locator('#from-date').fill('2026-09-01');
   await page.locator('#from-date').dispatchEvent('change');
   await page.locator('#to-date').fill('2026-10-31');

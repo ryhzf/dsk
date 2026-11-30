@@ -49,19 +49,20 @@ test('the dataset includes Chinese, ASCII commas, and quotes for CSV coverage', 
 });
 
 test('subreddit search matches slug, spaced slug, label, and r/ prefix', () => {
-  const bySlug = filterPosts(POSTS, { query: 'mossy_circuits' });
-  const bySpacedSlug = filterPosts(POSTS, { query: 'mossy circuits' });
-  const byLabel = filterPosts(POSTS, { query: '苔藓电路' });
-  const byPrefix = filterPosts(POSTS, { query: 'r/Paper_Tides' });
-  const byCase = filterPosts(POSTS, { query: 'QUIET' });
+  const bySlug = filterPosts(POSTS, { query: 'muse' });
+  const bySpacedSlug = filterPosts(POSTS, { query: 'grokbot' });
+  const byLabel = filterPosts(POSTS, { query: 'dot' });
+  const byPrefix = filterPosts(POSTS, { query: 'r/Muse' });
+  const byCase = filterPosts(POSTS, { query: 'GROK' });
 
   assert.equal(bySlug.length, 5);
   assert.equal(bySpacedSlug.length, 5);
   assert.equal(byLabel.length, 5);
   assert.equal(byPrefix.length, 5);
   assert.equal(byCase.length, 5);
-  assert.ok(bySlug.every((post) => post.subreddit === 'mossy_circuits'));
-  assert.ok(byLabel.every((post) => post.subreddit === 'mossy_circuits'));
+  assert.ok(bySlug.every((post) => post.subreddit === 'muse'));
+  assert.ok(byLabel.every((post) => post.subreddit === 'dot'));
+  assert.ok(byCase.every((post) => post.subreddit === 'grokbot'));
 });
 
 test('no match produces an empty result', () => {
@@ -75,7 +76,7 @@ test('date filtering is inclusive and uses UTC calendar days', () => {
   });
   assert.deepEqual(
     oneDay.map((post) => post.id),
-    ['mc-003'],
+    ['mu-003'],
   );
 
   const august = filterPosts(POSTS, {
@@ -84,7 +85,7 @@ test('date filtering is inclusive and uses UTC calendar days', () => {
   });
   assert.deepEqual(
     august.map((post) => post.id).sort(),
-    ['mc-001', 'pt-001', 'qo-001'].sort(),
+    ['mu-001', 'gb-001', 'dt-001'].sort(),
   );
 
   const openEnded = filterPosts(POSTS, { from: '2026-11-01' });
@@ -100,8 +101,8 @@ test('date filtering is inclusive and uses UTC calendar days', () => {
 
 test('sorting supports newest, oldest, and net score directions', () => {
   const newest = filterPosts(POSTS, { sort: 'newest' });
-  assert.equal(newest[0].id, 'qo-005');
-  assert.equal(newest.at(-1).id, 'mc-001');
+  assert.equal(newest[0].id, 'dt-005');
+  assert.equal(newest.at(-1).id, 'mu-001');
   assert.ok(
     newest.every(
       (post, index) =>
@@ -110,8 +111,8 @@ test('sorting supports newest, oldest, and net score directions', () => {
   );
 
   const oldest = filterPosts(POSTS, { sort: 'oldest' });
-  assert.equal(oldest[0].id, 'mc-001');
-  assert.equal(oldest.at(-1).id, 'qo-005');
+  assert.equal(oldest[0].id, 'mu-001');
+  assert.equal(oldest.at(-1).id, 'dt-005');
 
   const highScore = filterPosts(POSTS, { sort: 'score-desc' });
   assert.deepEqual(
@@ -129,7 +130,7 @@ test('sorting supports newest, oldest, and net score directions', () => {
 test('filters combine with sorting and do not mutate the source array', () => {
   const before = POSTS.map((post) => post.id);
   const rows = filterPosts(POSTS, {
-    query: 'mossy',
+    query: 'muse',
     from: '2026-09-01',
     to: '2026-10-31',
     sort: 'score-desc',
@@ -137,7 +138,7 @@ test('filters combine with sorting and do not mutate the source array', () => {
 
   assert.deepEqual(
     rows.map((post) => post.id),
-    ['mc-004', 'mc-002', 'mc-003'],
+    ['mu-004', 'mu-002', 'mu-003'],
   );
   assert.deepEqual(
     POSTS.map((post) => post.id),
